@@ -1,0 +1,86 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+
+@inject NavigationManager NavigationManager
+
+<header class="bg-gray-800 text-white py-4 px-6">
+    <nav class="flex justify-between items-center">
+        <!-- App Title -->
+        <a href="/" class="text-xl font-bold">Ticketsystem</a>
+
+
+        <!-- Navigation Links -->
+        <div class="flex space-x-4">
+            @* <NavLink href="/" class="text-white hover:underline" Match="NavLinkMatch.All">Home</NavLink> *@
+
+            <!-- Auth Links -->
+            <AuthorizeView>
+                <Authorized>
+                    <NavLink class="text-white flex items-center hover:underline" href="/Backlock">
+                        <span class="bi bi-list-task mr-2" aria-hidden="true"></span> Backlog
+                    </NavLink>
+
+                    <!-- Sprints -->
+                    <NavLink class="text-white flex items-center hover:underline" href="/">
+                        <span class="bi bi-calendar-check mr-2" aria-hidden="true"></span> Sprints
+                    </NavLink>
+                    <NavLink class="text-white">
+                        <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> @context.User.Identity?.Name
+                    </NavLink>
+                    <form class="inline" action="Account/Logout" method="post">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                        <button type="submit" class="text-white hover:underline">
+                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Logout
+                        </button>
+                    </form>
+                    
+                </Authorized>
+                <NotAuthorized>
+                    <NavLink href="Account/Register" class="text-white hover:underline">
+                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Register
+                    </NavLink>
+                    <NavLink href="Account/Login" class="text-white hover:underline">
+                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Login
+                    </NavLink>
+                   
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </nav>
+</header>
+
+<!-- Main Content -->
+<main class="mt-6 px-4">
+    <article class="content">
+        @Body
+    </article>
+</main>
+
+<!-- Error UI -->
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+@code {
+    private string? currentUrl;
+
+    protected override void OnInitialized()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

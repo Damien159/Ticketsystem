@@ -1,0 +1,193 @@
+﻿@page "/TicketEdit/{TicketId:int}"
+@using Ticketsystem.Models
+@using Ticketsystem.Services
+@inject ITicketService TicketService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@rendermode InteractiveServer
+
+<style>
+    .ts-form-page {
+        padding: 2rem;
+        max-width: 560px;
+        margin: 0 auto;
+    }
+
+    .ts-form-header {
+        margin-bottom: 1.75rem;
+    }
+
+    .ts-form-title {
+        font-size: 1.375rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 0.25rem;
+    }
+
+    .ts-form-subtitle {
+        font-size: 0.875rem;
+        color: #64748b;
+        margin: 0;
+    }
+
+    .ts-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.75rem;
+    }
+
+    .ts-field {
+        margin-bottom: 1.25rem;
+    }
+
+    .ts-label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 0.4rem;
+    }
+
+    .ts-input {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        color: #0f172a;
+        background: #fff;
+        transition: border-color 0.15s;
+        box-sizing: border-box;
+    }
+
+        .ts-input:focus {
+            outline: none;
+            border-color: #185FA5;
+            box-shadow: 0 0 0 3px rgba(24,95,165,0.1);
+        }
+
+    .ts-textarea {
+        min-height: 100px;
+        resize: vertical;
+        font-family: inherit;
+    }
+
+    .ts-actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.75rem;
+    }
+
+    .ts-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.55rem 1.25rem;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        transition: all 0.15s;
+        flex: 1;
+    }
+
+    .ts-btn-primary {
+        background: #185FA5;
+        color: #fff;
+    }
+
+        .ts-btn-primary:hover {
+            background: #0c447c;
+        }
+
+    .ts-btn-ghost {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+    }
+
+        .ts-btn-ghost:hover {
+            background: #e2e8f0;
+        }
+
+    .ts-loading {
+        text-align: center;
+        padding: 3rem;
+        color: #94a3b8;
+    }
+</style>
+
+<div class="ts-form-page">
+    <div class="ts-form-header">
+        <h1 class="ts-form-title">Ticket bearbeiten</h1>
+        <p class="ts-form-subtitle">Änderungen werden sofort gespeichert</p>
+    </div>
+
+    <div class="ts-card">
+        @if (ticket == null)
+        {
+            <div class="ts-loading">Lade Ticketdaten...</div>
+        }
+        else
+        {
+            <form @onsubmit="SaveTicket">
+                <div class="ts-field">
+                    <label for="title" class="ts-label">Titel</label>
+                    <input id="title" type="text" class="ts-input" @bind="ticket.Title" required />
+                </div>
+                <div class="ts-field">
+                    <label for="description" class="ts-label">Beschreibung</label>
+                    <textarea id="description" class="ts-input ts-textarea" @bind="ticket.Description" required></textarea>
+                </div>
+                <div class="ts-field">
+                    <label for="points" class="ts-label">Story Points</label>
+                    <input id="points" type="number" class="ts-input" @bind="ticket.Points" min="1" max="10" />
+                </div>
+                <div class="ts-field">
+                    <label for="status" class="ts-label">Status</label>
+                    <select id="status" class="ts-input" @bind="ticket.Status">
+                        <option value="Offen">Offen</option>
+                        <option value="In Bearbeitung">In Bearbeitung</option>
+                        <option value="Erledigt">Erledigt</option>
+                    </select>
+                </div>
+                <div class="ts-actions">
+                    <button type="submit" class="ts-btn ts-btn-primary">Speichern</button>
+                    <button type="button" class="ts-btn ts-btn-ghost" @onclick="NavigateBack">Abbrechen</button>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int TicketId { get; set; }
+
+    private Ticket ticket;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ticket = await TicketService.GetTicketByIdAsync(TicketId);
+        if (ticket == null)
+        {
+            NavigationManager.NavigateTo("/Tickets");
+        }
+    }
+
+    private async Task SaveTicket()
+    {
+        if (ticket != null)
+        {
+            await TicketService.UpdateTicketAsync(ticket);
+            await JSRuntime.InvokeVoidAsync("history.back");
+        }
+    }
+
+    private void NavigateBack()
+    {
+        NavigationManager.NavigateTo("/Backlock");
+    }
+}

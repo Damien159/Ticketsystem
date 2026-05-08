@@ -1,0 +1,120 @@
+﻿@page "/Backlock"
+@using Microsoft.IdentityModel.Tokens
+@using Ticketsystem.Models
+@using Ticketsystem.Services
+@inject ITicketService TicketService
+@inject ISprintService SprintService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<h3 class="text-2xl font-bold mb-6">Backlog</h3>
+
+<div class="bg-white shadow-md rounded-lg p-6 max-w-7xl mx-auto">
+
+    <!-- Filter- und Sortieroptionen -->
+    <div class="flex justify-between mb-6">
+        <button @onclick="NavigateToCreatePage" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 transition duration-300">
+            Neues Ticket erstellen
+        </button>
+    </div>
+
+    <!-- Tickets als Cards anzeigen -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        @foreach (var ticket in filteredTickets)
+        {
+            <div class="max-w-xs mx-auto bg-white rounded-lg shadow-lg p-6 ring-1 ring-slate-900/5 cursor-pointer hover:shadow-xl transition-shadow"
+                 @onclick="() => EditTicket(ticket.Id)">
+                <h3 class="text-xl font-semibold text-slate-900">@ticket.Title</h3>
+                <p class="text-sm text-slate-500">Status: @ticket.Status</p>
+                <p class="text-sm text-slate-500">Punkte: @ticket.Points</p>
+
+                <!-- Dropdown für Sprint-Zuweisung -->
+                <div class="mt-4">
+                    <select class="p-2 border border-gray-300 rounded-md focus:ring focus:ring-blue-300 w-full h-10" value="@ticket.SprintId" @onclick:preventDefault="true" @onclick:stopPropagation="true" @onchange="e => AssignSprintToTicket(ticket,e)">
+                        <option value="">Sprint zuweisen</option>
+                        @foreach (var sprint in sprints)
+                        {
+                            <option value="@sprint.Id">@sprint.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <!-- Aktionsbuttons -->
+                <div class="mt-4 flex space-x-2">
+                    <!-- Bearbeiten-Button -->
+                    @* <button class="bg-yellow-500 text-white px-4 py-2 rounded-md hover:bg-yellow-600 w-full" @onclick:preventDefault="true" @onclick:stopPropagation="true" @onclick="() => EditTicket(ticket.Id)">Edit</button> *@
+                    <!-- Löschen-Button -->
+                    <button class="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600 w-full" @onclick:preventDefault="true" @onclick:stopPropagation="true" @onclick="() => DeleteTicket(ticket.Id)">Delete</button>
+                </div>
+            </div>
+        }
+    </div>
+
+
+</div>
+
+@code {
+    private List<Ticket> tickets = new List<Ticket>();
+    private List<Ticket> filteredTickets = new List<Ticket>();
+    private string selectedStatus;
+    private List<Sprint> sprints = new List<Sprint>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var allTickets = await TicketService.GetTicketsAsync();
+        var allSprints = await SprintService.GetAllSprintsAsync();
+        tickets = allTickets.ToList();
+        sprints = allSprints.ToList();
+        FilterTickets();
+    }
+
+    private async Task AssignSprintToTicket(Ticket ticket, ChangeEventArgs e)
+    {
+        // Überprüfen, ob ein Sprint ausgewählt wurde
+        if (int.TryParse(e.Value.ToString(), out int sprintId) && sprintId > 0)
+        {
+            ticket.SprintId = sprintId; // Setze das SprintId des Tickets
+            await TicketService.UpdateTicketAsync(ticket); // Update das Ticket in der Datenbank
+            tickets.Remove(ticket);
+            filteredTickets.Remove(ticket);
+            await RefreshTickets(); // Lade die Tickets nach der Aktualisierung neu
+        }
+    }
+
+    private void FilterTickets()
+    {
+        // Filtere nach Status und Zuweisung (keine zugewiesenen Tickets anzeigen)
+        filteredTickets = tickets.Where(ticket =>
+            (string.IsNullOrEmpty(selectedStatus) || ticket.Status == selectedStatus) &&
+            ticket.SprintId == null  // Nur Tickets ohne Sprint-Zuweisung anzeigen
+        ).ToList();
+    }
+
+    private void NavigateToCreatePage()
+    {
+        NavigationManager.NavigateTo("/TicketCreate");
+    }
+
+    // Wenn ein neues Ticket erstellt wird, laden wir die Tickets erneut
+    public async Task RefreshTickets()
+    {
+        var allTickets = await TicketService.GetTicketsAsync();
+        tickets = allTickets.ToList();  // Umwandlung von IEnumerable<Ticket> nach List<Ticket>
+        FilterTickets();
+    }
+
+    private async Task EditTicket(int ticketId)
+    {
+        // Navigiere zur Bearbeitungsseite des Tickets
+        NavigationManager.NavigateTo($"/TicketEdit/{ticketId}");
+    }
+
+    private async Task DeleteTicket(int ticketId)
+    {
+        await TicketService.DeleteTicketAsync(ticketId);  // Ticket löschen
+
+        // Aktualisiere die Liste der Tickets nach dem Löschen
+        tickets = (await TicketService.GetTicketsAsync()).ToList();
+        FilterTickets();
+    }
+}

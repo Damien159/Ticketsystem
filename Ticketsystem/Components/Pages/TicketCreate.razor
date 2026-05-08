@@ -1,0 +1,207 @@
+﻿@page "/TicketCreate"
+@using Ticketsystem.Models
+@using Ticketsystem.Services
+@inject ITicketService TicketService
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@using Microsoft.AspNetCore.Components.Forms
+@rendermode InteractiveServer
+
+<style>
+    .ts-form-page {
+        padding: 2rem;
+        max-width: 560px;
+        margin: 0 auto;
+    }
+
+    .ts-form-header {
+        margin-bottom: 1.75rem;
+    }
+
+    .ts-form-title {
+        font-size: 1.375rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 0.25rem;
+    }
+
+    .ts-form-subtitle {
+        font-size: 0.875rem;
+        color: #64748b;
+        margin: 0;
+    }
+
+    .ts-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.75rem;
+    }
+
+    .ts-field {
+        margin-bottom: 1.25rem;
+    }
+
+    .ts-label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 0.4rem;
+    }
+
+    .ts-input {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        color: #0f172a;
+        background: #fff;
+        transition: border-color 0.15s;
+        box-sizing: border-box;
+    }
+
+        .ts-input:focus {
+            outline: none;
+            border-color: #185FA5;
+            box-shadow: 0 0 0 3px rgba(24,95,165,0.1);
+        }
+
+    .ts-textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .ts-error {
+        font-size: 0.8125rem;
+        color: #dc2626;
+        margin-top: 0.3rem;
+    }
+
+    .ts-errors-summary {
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 1.25rem;
+        font-size: 0.875rem;
+        color: #991B1B;
+    }
+
+    .ts-actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.75rem;
+    }
+
+    .ts-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.55rem 1.25rem;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        transition: all 0.15s;
+        flex: 1;
+    }
+
+    .ts-btn-primary {
+        background: #185FA5;
+        color: #fff;
+    }
+
+        .ts-btn-primary:hover {
+            background: #0c447c;
+        }
+
+    .ts-btn-ghost {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+    }
+
+        .ts-btn-ghost:hover {
+            background: #e2e8f0;
+        }
+</style>
+
+<div class="ts-form-page">
+    <div class="ts-form-header">
+        <h1 class="ts-form-title">Neues Ticket erstellen</h1>
+        <p class="ts-form-subtitle">Füge ein neues Ticket zum Backlog hinzu</p>
+    </div>
+
+    <div class="ts-card">
+        <EditForm Model="newTicket" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="ts-errors-summary" />
+
+            <div class="ts-field">
+                <label class="ts-label">Titel</label>
+                <InputText @bind-Value="newTicket.Title" class="ts-input" placeholder="Kurze Beschreibung des Tickets" />
+                <ValidationMessage For="@(() => newTicket.Title)" class="ts-error" />
+            </div>
+
+            <div class="ts-field">
+                <label class="ts-label">Beschreibung</label>
+                <InputTextArea @bind-Value="newTicket.Description" class="ts-input ts-textarea" placeholder="Was muss gemacht werden?" />
+                <ValidationMessage For="@(() => newTicket.Description)" class="ts-error" />
+            </div>
+
+            <div class="ts-field">
+                <label class="ts-label">Story Points</label>
+                <InputNumber @bind-Value="newTicket.Points" class="ts-input" placeholder="z.B. 3" />
+                <ValidationMessage For="@(() => newTicket.Points)" class="ts-error" />
+            </div>
+
+            <div class="ts-field">
+                <label class="ts-label">Status</label>
+                <InputSelect @bind-Value="newTicket.Status" class="ts-input">
+                    <option value="">-- Wählen --</option>
+                    <option value="Offen">Offen</option>
+                    <option value="In Bearbeitung">In Bearbeitung</option>
+                    <option value="Erledigt">Erledigt</option>
+                </InputSelect>
+                <ValidationMessage For="@(() => newTicket.Status)" class="ts-error" />
+            </div>
+
+            <div class="ts-actions">
+                <button type="submit" class="ts-btn ts-btn-primary">Ticket erstellen</button>
+                <button type="button" class="ts-btn ts-btn-ghost" @onclick="HandleCancel">Abbrechen</button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private Ticket newTicket = new Ticket();
+
+    private async Task HandleValidSubmit()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity.IsAuthenticated)
+        {
+            var userId = user.FindFirst(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            newTicket.UserId = userId;
+        }
+        else
+        {
+            newTicket.UserId = "";
+        }
+
+        await TicketService.CreateTicketAsync(newTicket);
+        NavigationManager.NavigateTo("/Backlock");
+        newTicket = new Ticket();
+    }
+
+    private void HandleCancel()
+    {
+        NavigationManager.NavigateTo("/Backlock");
+    }
+}

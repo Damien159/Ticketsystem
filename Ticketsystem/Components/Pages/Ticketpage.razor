@@ -1,0 +1,346 @@
+﻿@page "/Ticket/{SprintId:int}"
+@using Ticketsystem.Models
+@using Ticketsystem.Services
+@inject ISprintService SprintService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<PageTitle>Tickets für Sprint</PageTitle>
+
+<style>
+    .ts-page {
+        padding: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .ts-sprint-header {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+        .ts-sprint-header:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 4px 12px rgba(24,95,165,0.08);
+        }
+
+    .ts-sprint-name {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 0.5rem;
+    }
+
+    .ts-sprint-dates {
+        font-size: 0.875rem;
+        color: #64748b;
+        display: flex;
+        gap: 1.5rem;
+    }
+
+    .ts-open-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: #EFF6FF;
+        color: #185FA5;
+        border-radius: 20px;
+        padding: 0.4rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .ts-kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+    }
+
+    .ts-column {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        min-height: 200px;
+    }
+
+    .ts-column-header {
+        font-size: 0.875rem;
+        font-weight: 600;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .ts-col-open .ts-column-header {
+        color: #185FA5;
+        border-color: #185FA5;
+    }
+
+    .ts-col-progress .ts-column-header {
+        color: #854F0B;
+        border-color: #F59E0B;
+    }
+
+    .ts-col-done .ts-column-header {
+        color: #3B6D11;
+        border-color: #22C55E;
+    }
+
+    .ts-col-count {
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.1rem 0.5rem;
+        border-radius: 20px;
+    }
+
+    .ts-col-open .ts-col-count {
+        background: #EFF6FF;
+        color: #185FA5;
+    }
+
+    .ts-col-progress .ts-col-count {
+        background: #FFFBEB;
+        color: #854F0B;
+    }
+
+    .ts-col-done .ts-col-count {
+        background: #F0FDF4;
+        color: #3B6D11;
+    }
+
+    .ts-ticket-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 1rem;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+
+        .ts-ticket-card:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 2px 8px rgba(24,95,165,0.08);
+        }
+
+    .ts-ticket-title {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: #0f172a;
+        margin: 0 0 0.5rem;
+    }
+
+    .ts-ticket-desc {
+        font-size: 0.8125rem;
+        color: #64748b;
+        max-height: 80px;
+        overflow-y: auto;
+        margin: 0 0 0.75rem;
+        line-height: 1.5;
+    }
+
+    .ts-ticket-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .ts-points {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #94a3b8;
+    }
+
+    .ts-badge {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.2rem 0.6rem;
+        border-radius: 20px;
+    }
+
+    .ts-badge-open {
+        background: #EFF6FF;
+        color: #185FA5;
+    }
+
+    .ts-badge-progress {
+        background: #FFFBEB;
+        color: #854F0B;
+    }
+
+    .ts-badge-done {
+        background: #F0FDF4;
+        color: #3B6D11;
+    }
+
+    .ts-empty-col {
+        text-align: center;
+        padding: 1.5rem;
+        color: #cbd5e1;
+        font-size: 0.8125rem;
+    }
+</style>
+
+<div class="ts-page">
+    <div class="ts-sprint-header" @onclick="EditSprint">
+        <div>
+            <h1 class="ts-sprint-name">@sprint?.Name</h1>
+            <div class="ts-sprint-dates">
+                <span>Start: @sprint?.StartDate.ToString("dd.MM.yyyy")</span>
+                <span>Ende: @sprint?.EndDate.ToString("dd.MM.yyyy")</span>
+            </div>
+        </div>
+        <div class="ts-open-badge">
+            @openTicketsCount offen
+        </div>
+    </div>
+
+    <div class="ts-kanban">
+        @if (sprint?.Tickets != null && sprint.Tickets.Any())
+        {
+            var openTickets = sprint.Tickets.Where(t => t.Status == "Offen").ToList();
+            var progressTickets = sprint.Tickets.Where(t => t.Status == "In Bearbeitung").ToList();
+            var doneTickets = sprint.Tickets.Where(t => t.Status == "Erledigt").ToList();
+
+            <div class="ts-column ts-col-open">
+                <div class="ts-column-header">
+                    Offen
+                    <span class="ts-col-count">@openTickets.Count</span>
+                </div>
+                @if (openTickets.Any())
+                {
+                    @foreach (var ticket in openTickets)
+                    {
+                        <div class="ts-ticket-card" @onclick="() => EditTicket(ticket.Id)">
+                            <p class="ts-ticket-title">@ticket.Title</p>
+                            <p class="ts-ticket-desc">@ticket.Description</p>
+                            <div class="ts-ticket-footer">
+                                <span class="ts-points">@ticket.Points Punkte</span>
+                                <span class="ts-badge ts-badge-open">@ticket.Status</span>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="ts-empty-col">Keine Tickets</div>
+                }
+            </div>
+
+            <div class="ts-column ts-col-progress">
+                <div class="ts-column-header">
+                    In Bearbeitung
+                    <span class="ts-col-count">@progressTickets.Count</span>
+                </div>
+                @if (progressTickets.Any())
+                {
+                    @foreach (var ticket in progressTickets)
+                    {
+                        <div class="ts-ticket-card" @onclick="() => EditTicket(ticket.Id)">
+                            <p class="ts-ticket-title">@ticket.Title</p>
+                            <p class="ts-ticket-desc">@ticket.Description</p>
+                            <div class="ts-ticket-footer">
+                                <span class="ts-points">@ticket.Points Punkte</span>
+                                <span class="ts-badge ts-badge-progress">@ticket.Status</span>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="ts-empty-col">Keine Tickets</div>
+                }
+            </div>
+
+            <div class="ts-column ts-col-done">
+                <div class="ts-column-header">
+                    Abgeschlossen
+                    <span class="ts-col-count">@doneTickets.Count</span>
+                </div>
+                @if (doneTickets.Any())
+                {
+                    @foreach (var ticket in doneTickets)
+                    {
+                        <div class="ts-ticket-card" @onclick="() => EditTicket(ticket.Id)">
+                            <p class="ts-ticket-title">@ticket.Title</p>
+                            <p class="ts-ticket-desc">@ticket.Description</p>
+                            <div class="ts-ticket-footer">
+                                <span class="ts-points">@ticket.Points Punkte</span>
+                                <span class="ts-badge ts-badge-done">@ticket.Status</span>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="ts-empty-col">Keine Tickets</div>
+                }
+            </div>
+        }
+        else
+        {
+            <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: #94a3b8;">Keine Tickets in diesem Sprint vorhanden.</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public int SprintId { get; set; }
+    private Sprint sprint;
+    private int openTicketsCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        sprint = await SprintService.GetSprintByIdAsync(SprintId);
+        if (sprint?.Tickets != null)
+        {
+            openTicketsCount = sprint.Tickets.Count(ticket => ticket.Status == "Offen");
+        }
+        else
+        {
+            openTicketsCount = 0;
+        }
+    }
+
+    private void NavigateBack()
+    {
+        NavigationManager.NavigateTo("/");
+    }
+
+    private void EditTicket(int ticketId)
+    {
+        NavigationManager.NavigateTo($"/TicketEdit/{ticketId}");
+    }
+
+    private void EditSprint()
+    {
+        NavigationManager.NavigateTo($"/SprintEdit/{sprint?.Id}");
+    }
+
+    private string GetStatusColorClass(string status)
+    {
+        return status switch
+        {
+            "Offen" => "bg-green-500 text-white",
+            "In Bearbeitung" => "bg-yellow-500 text-white",
+            "Erledigt" => "bg-red-500 text-white",
+            _ => "bg-gray-500 text-white"
+        };
+    }
+}

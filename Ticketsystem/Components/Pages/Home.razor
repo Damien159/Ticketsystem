@@ -1,0 +1,277 @@
+﻿@page "/"
+@using Ticketsystem.Models
+@using Ticketsystem.Services
+@inject ISprintService SprintService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+<PageTitle>Sprints</PageTitle>
+
+<style>
+    .ts-page {
+        padding: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .ts-page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+    }
+
+    .ts-page-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .ts-actions {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .ts-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        text-decoration: none;
+        transition: all 0.15s;
+    }
+
+    .ts-btn-primary {
+        background: #185FA5;
+        color: #fff;
+    }
+
+        .ts-btn-primary:hover {
+            background: #0c447c;
+        }
+
+    .ts-btn-secondary {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+    }
+
+        .ts-btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+    .ts-btn-danger {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+    }
+
+        .ts-btn-danger:hover {
+            background: #fca5a5;
+        }
+
+    .ts-quick-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .ts-quick-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        text-decoration: none;
+        transition: all 0.15s;
+        cursor: pointer;
+    }
+
+        .ts-quick-card:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 4px 12px rgba(24,95,165,0.08);
+        }
+
+    .ts-quick-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #EFF6FF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+        .ts-quick-icon svg {
+            width: 20px;
+            height: 20px;
+            stroke: #185FA5;
+        }
+
+    .ts-quick-label {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: #0f172a;
+        margin: 0 0 0.2rem;
+    }
+
+    .ts-quick-desc {
+        font-size: 0.8125rem;
+        color: #64748b;
+        margin: 0;
+    }
+
+    .ts-section-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #0f172a;
+        margin: 0 0 1rem;
+    }
+
+    .ts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 1rem;
+    }
+
+    .ts-sprint-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.25rem;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+        .ts-sprint-card:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 4px 12px rgba(24,95,165,0.08);
+        }
+
+    .ts-sprint-name {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .ts-sprint-meta {
+        font-size: 0.8125rem;
+        color: #64748b;
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    .ts-sprint-footer {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 0.5rem;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .ts-empty {
+        text-align: center;
+        padding: 3rem;
+        color: #94a3b8;
+        font-size: 0.9375rem;
+        background: #fff;
+        border: 1px dashed #e2e8f0;
+        border-radius: 12px;
+    }
+</style>
+
+<div class="ts-page">
+    <div class="ts-page-header">
+        <h1 class="ts-page-title">Sprint-Übersicht</h1>
+    </div>
+
+    <div class="ts-quick-actions">
+        <a href="/SprintCreate" class="ts-quick-card">
+            <div class="ts-quick-icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+            </div>
+            <div>
+                <p class="ts-quick-label">Sprint erstellen</p>
+                <p class="ts-quick-desc">Neuen Sprint für dein Projekt anlegen</p>
+            </div>
+        </a>
+        <a href="/Backlock" class="ts-quick-card">
+            <div class="ts-quick-icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+            </div>
+            <div>
+                <p class="ts-quick-label">Backlog</p>
+                <p class="ts-quick-desc">Nicht zugewiesene Tickets verwalten</p>
+            </div>
+        </a>
+    </div>
+
+    <p class="ts-section-title">Alle Sprints</p>
+
+    @if (sprints.Any())
+    {
+        <div class="ts-grid">
+            @foreach (var sprint in sprints)
+            {
+                <div class="ts-sprint-card" @onclick="() => ViewTicket(sprint.Id)">
+                    <p class="ts-sprint-name">@sprint.Name</p>
+                    <div class="ts-sprint-meta">
+                        <span>Start: @sprint.StartDate.ToString("dd.MM.yyyy")</span>
+                        <span>Ende: @sprint.EndDate.ToString("dd.MM.yyyy")</span>
+                    </div>
+                    <div class="ts-sprint-footer">
+                        <button class="ts-btn ts-btn-danger" @onclick="() => DeleteSprint(sprint.Id)" @onclick:stopPropagation="true">
+                            Löschen
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="ts-empty">Noch keine Sprints vorhanden. Erstelle deinen ersten Sprint!</div>
+    }
+</div>
+
+@code {
+    private List<Sprint> sprints = new List<Sprint>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        sprints = (await SprintService.GetAllSprintsAsync()).ToList();
+    }
+
+    private async Task EditSprint(int sprintId)
+    {
+        NavigationManager.NavigateTo($"/SprintEdit/{sprintId}");
+    }
+
+    private async Task DeleteSprint(int sprintId)
+    {
+        await SprintService.DeleteSprintAsync(sprintId);
+        sprints = (await SprintService.GetAllSprintsAsync()).ToList();
+    }
+
+    private async Task ViewTicket(int sprintId)
+    {
+        NavigationManager.NavigateTo($"/Ticket/{sprintId}");
+    }
+}
